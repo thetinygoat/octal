@@ -1,0 +1,6 @@
+.build/
+runs/
+.DS_Store
+Octal.xcodeproj/
+dist/
+__pycache__/

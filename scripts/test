@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .build
+swiftc -module-cache-path .build/cache -DDEBUG Sources/Shared/*.swift \
+    Sources/Helper/{Controller,Server}.swift Sources/App/{Client,Preferences}.swift Tests/main.swift -o .build/OctalTests
+if [[ ${1:-} == --signed ]]; then
+    codesign --force --options runtime --identifier dev.thetinygoat.octal.tests \
+        --sign 'Apple Development' .build/OctalTests
+fi
+.build/OctalTests "$@"

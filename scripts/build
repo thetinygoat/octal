@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+xcodegen generate
+xcodebuild -quiet -project Octal.xcodeproj -scheme Octal -configuration Debug \
+    -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/Xcode build
+app=".build/Xcode/Build/Products/Debug/Octal Debug.app"
+helper="$app/Contents/Helpers/OctalHelper"
+identifier=dev.thetinygoat.octal.debug
+verify() {
+    codesign --verify --strict -R="anchor apple generic and certificate leaf[subject.OU] = \"DP5STKBRSS\" and identifier \"$2\"" "$1"
+}
+verify "$app" "$identifier"
+verify "$helper" "$identifier.helper"
+plutil -lint "$app/Contents/Library/LaunchDaemons/$identifier.helper.plist"
+echo "$app"

@@ -1,0 +1,28 @@
+#!/bin/bash
+# Passive observation from the logged-in user's display session during a helper test.
+set -euo pipefail
+if (( $# )); then
+    echo 'Usage: scripts/observe'
+    echo 'Record 100 seconds of display, lid, override and recovery state without changing settings.'
+    exit 0
+fi
+cd "$(dirname "$0")/.."
+umask 077
+mkdir -p .build runs
+swiftc -module-cache-path .build/cache Sources/Shared/Readings.swift scripts/status.swift -o .build/status
+.build/status
+dir=$(mktemp -d "runs/$(date +%Y%m%d-%H%M%S)-helper-XXXXXX")
+echo "Trace: $dir"
+start=$(date '+%Y-%m-%d %H:%M:%S')
+end=$(( $(date +%s) + 100 ))
+while :; do
+    sample=$(.build/status)
+    marker=absent
+    if [[ -f /private/var/db/dev.thetinygoat.octal.debug.helper.restore ]]; then marker=pending; fi
+    printf '%s\t%s\t%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$sample" "$marker" >> "$dir/trace.tsv"
+    if (( $(date +%s) >= end )); then break; fi
+    sleep 1
+done
+/usr/bin/pmset -g log | awk -v start="$start" '
+    substr($0,1,19) >= start && $4 ~ /^(Sleep|Wake|DarkWake)$/ && $5 != "Requests" {print}
+' | tee "$dir/events.txt"
