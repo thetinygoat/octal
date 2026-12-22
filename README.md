@@ -1,6 +1,6 @@
 # Octal
 
-Octal is a macOS menu bar app that keeps local agents working with the lid closed. See [the plan](PLAN.md) for remaining release work.
+Octal is a macOS menu bar app that keeps local agents working with the lid closed.
 
 ## Set up Octal
 
