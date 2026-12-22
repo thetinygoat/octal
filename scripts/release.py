@@ -150,7 +150,7 @@ def cask(version, sha256):
     strategy :github_latest
   end
 
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "Octal.app"
 
