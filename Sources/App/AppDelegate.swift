@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 
 @main @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
@@ -215,6 +216,15 @@ import SwiftUI
     }
 
     static func main() {
+        // Lets an uninstaller remove the helper the way macOS expects, without opening the app.
+        if CommandLine.arguments.contains("--unregister-helper") {
+            do { try SMAppService.daemon(plistName: Octal.plist).unregister() }
+            catch {
+                FileHandle.standardError.write(Data("Octal: \(error.localizedDescription)\n".utf8))
+                exit(1)
+            }
+            exit(0)
+        }
         let application = NSApplication.shared
         let delegate = AppDelegate()
         application.delegate = delegate

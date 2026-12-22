@@ -27,6 +27,7 @@ actor HelperLink {
     private let daemon = SMAppService.daemon(plistName: Octal.plist)
     private var client: Client?
     private var ownsSession = false
+    private var reloaded = false
 
     private func disconnect() {
         client?.close()
@@ -72,11 +73,25 @@ actor HelperLink {
                 state = try link.call { $0.status(reply: $1) }
             }
             if state.state != .active { ownsSession = false }
+            reloaded = false
             let problem = state.state == .active && !ownsSession ? "Another Octal window is keeping this Mac awake." : state.error
             return Reply(availability: .ready, snapshot: state, problem: problem, ownsSession: ownsSession)
         } catch {
             let wasActive = ownsSession
             disconnect()
+            // macOS can still list the helper as enabled after another tool has removed it from
+            // launchd, so nothing answers. Registering it again loads it. Try that once.
+            if case ClientError.unavailable = error, !wasActive, !reloaded, daemon.status == .enabled {
+                reloaded = true
+                try? daemon.unregister()
+                // macOS refuses to register for a moment after unregistering, so allow a few tries.
+                // If it keeps refusing, the next pass reports the helper as simply not set up.
+                for _ in 0..<6 {
+                    if (try? daemon.register()) != nil || daemon.status == .requiresApproval { break }
+                    Thread.sleep(forTimeInterval: 0.5)
+                }
+                return send(action)
+            }
             let detail = wasActive ? "The helper disconnected. Check sleep settings." : error.localizedDescription
             return Reply(availability: .unavailable, problem: detail)
         }

@@ -134,8 +134,10 @@ def cask(version, sha256):
     never by hand in the tap.
 
     Removing the app leaves its root helper loaded until the next restart, so
-    uninstall stops the helper by its launchd label. The helper restores
-    normal sleep as it exits."""
+    uninstall asks the app to unregister it first. Stopping it by its launchd
+    label instead leaves macOS believing the helper is still enabled, and a
+    reinstalled Octal then cannot reach it. The helper restores normal sleep
+    as it exits."""
     return f'''cask "{CASK}" do
   version "{version}"
   sha256 "{sha256}"
@@ -154,8 +156,12 @@ def cask(version, sha256):
 
   app "Octal.app"
 
-  uninstall launchctl: "{IDENTIFIER}.helper",
-            quit:      "{IDENTIFIER}"
+  uninstall quit:   "{IDENTIFIER}",
+            script: {{
+              executable:   "#{{appdir}}/Octal.app/Contents/MacOS/Octal",
+              args:         ["--unregister-helper"],
+              must_succeed: false,
+            }}
 
   zap trash: "~/Library/Preferences/{IDENTIFIER}.plist"
 end
