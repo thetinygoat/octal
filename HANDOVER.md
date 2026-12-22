@@ -11,13 +11,13 @@ Octal is a Swift macOS menu bar utility for keeping local agents working with a 
 - The working directory is `~/Code/octal`, a checkout of `github.com/thetinygoat/octal`.
 - At handover, the notarized release `/Applications/Octal.app` and its approved helper were running, and the debug build had been removed. The installed bundle passed deep signature verification. **Stay Awake was off**, `SleepDisabled` was 0 and the recovery marker was absent. Recheck before assuming the state is unchanged.
 - Xcode 27.2 and XcodeGen 2.49 were used on Apple silicon. The deployment target is macOS 14. Hardware evidence covers one MacBook on macOS 27.2.1.
-- [README.md](README.md) covers usage, setup and recovery. [PLAN.md](PLAN.md) records design intent. [Hardware observations](docs/hardware.md) explain the choice of power controls. The Phase 1 harness and the Phase 2 terminal client were retired.
+- [README.md](README.md) covers usage, setup and recovery. [PLAN.md](PLAN.md) records design intent. The Phase 1 harness and the Phase 2 terminal client were retired.
 
 ## Product decisions to preserve
 
 - Keep the interface small, with no Dock icon or main window. **Stay Awake** runs indefinitely. **Stay Awake For** offers 30 minutes, 1, 2 or 4 hours and a custom range of 1 minute to 24 hours.
 - Both modes share one persistent **Stop at Low Battery or When Hot** checkmark in the menu, on by default. The code still calls it protections. It replaces the original Auto mode. Settings only sets the low battery level, 20% by default. Unchecking it bypasses the battery and thermal cutoffs. Timers, ownership checks and crash recovery stay active.
-- The user wanted animated onboarding. The [animation](docs/onboarding.gif) illustrates the icon moving into Background App Activity. macOS adds the row during registration. The user enables its switch if prompted. **Open at Login** is a separate setting. Setup advances after the helper responds.
+- The user wanted animated onboarding. The second step shows the Octal switch turning on under Background App Activity. macOS adds the row during registration. The user enables its switch if prompted. **Open at Login** is a separate setting. Setup advances after the helper responds.
 - The user prefers the menu bar coil at the left edge of the status icons. Its stable AppKit autosave name is `Octal`. macOS controls placement. Command-drag can reposition it. Exact placement after the last update was unverified.
 - Display sleep and password enforcement are separate. Octal leaves the password grace period preference alone. Never promise immediate authentication on reopening.
 
@@ -53,7 +53,7 @@ scripts/build
 
 The last signed run passed **25 checks** covering 3 preference cases, 19 controller cases and 3 anonymous XPC checks. The signed suite includes the unsigned tests. The build script regenerates the ignored Xcode project and verifies the signed arm64 debug bundle at `.build/Xcode/Build/Products/Debug/Octal Debug.app`. Edit `project.yml` for project changes. Debug and release identifiers are `dev.thetinygoat.octal.debug` and `dev.thetinygoat.octal`, each with a `.helper` suffix for the daemon. Keep signing requirements in sync with the build scripts.
 
-For a replacement build, stop any active session, verify restoration, unregister via **Settings → Remove**, quit and replace the bundle in Applications. Re-run onboarding. A registration error can accompany a successful request for approval. Check `SMAppService.status` before reporting failure. If recovery is pending, keep the helper available and follow [recovery instructions](README.md#recovery).
+For a replacement build, stop any active session, verify restoration, unregister via **Settings → Uninstall…**, quit and replace the bundle in Applications. Re-run onboarding. A registration error can accompany a successful request for approval. Check `SMAppService.status` before reporting failure. If recovery is pending, keep the helper available and follow [recovery instructions](README.md#recovery).
 
 ## Remaining work in priority order
 

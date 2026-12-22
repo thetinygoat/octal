@@ -1,16 +1,14 @@
 # Octal
 
-Octal is a macOS menu bar app that keeps local agents working with the lid closed. [Hardware notes](docs/hardware.md) cover the original experiments. See [the plan](PLAN.md) for remaining release work.
+Octal is a macOS menu bar app that keeps local agents working with the lid closed. See [the plan](PLAN.md) for remaining release work.
 
 ## Set up Octal
 
 1. Open Octal from Applications and choose **Get Started** and **Set Up Helper**.
 2. If macOS requests approval, go to **System Settings → General → Login Items → Background App Activity**. Turn on Octal (Octal Debug for development builds). Older versions call this section **Allow in Background**. macOS adds the row automatically. Leave Open at Login unchanged.
-3. Octal advances when the signed helper responds. Click **Done** and look for the Octal coil in the menu bar. To replay the walkthrough, open **Settings → Replay Onboarding**.
+3. Octal advances when the signed helper responds. Click **Done** and look for the Octal coil in the menu bar. To see the walkthrough again, open **Settings** and click **Show Again…** next to Setup guide.
 
 To move Octal to the start of the status icons, hold **Command** and drag the coil left along the menu bar. macOS remembers the position.
-
-![Octal’s background approval animation](docs/onboarding.gif)
 
 ## Keep working with the lid closed
 
@@ -34,7 +32,7 @@ The first command runs controller tests with a simulated clock, hardware and rec
 
 ## Supervised integration test
 
-Use a fresh build in Applications. Before replacing an existing build, end any session, use **Settings → Remove** to unregister the helper and quit Octal. Run the new build from Applications and follow onboarding. The debug app is at `.build/Xcode/Build/Products/Debug/Octal Debug.app` after building.
+Use a fresh build in Applications. Before replacing an existing build, end any session, use **Settings → Uninstall…** to unregister the helper and quit Octal. Run the new build from Applications and follow onboarding. The debug app is at `.build/Xcode/Build/Products/Debug/Octal Debug.app` after building.
 
 Run `scripts/observe` from the repository to record 100 seconds of lid, display, power and recovery state under `runs/`. Choose **Stay Awake For → Custom** and set one minute. Close the lid on a ventilated desk for about 80 seconds. Reopen it and compare the trace with the power log. Confirm the timer expired, SleepDisabled returned to 0 and the recovery marker disappeared. The observer pauses during actual system sleep.
 
@@ -55,3 +53,7 @@ If the helper reports recovery pending, leave it enabled and check `pmset -g`. I
 On December 21, 2026 the earlier signed debug client connected to the system daemon on battery. The observer first saw the enabled override and root-owned marker at 17:23:29. At 17:23:58 the lid was closed and the internal display asleep. At 17:24:03 the screen was locked and Codex ran the controller tests. The override and marker cleared by 17:24:13. The power log recorded Software Sleep at 17:24:18 and lid wake at 17:26:45. The daemon reported timer expiry. The temporary installation was unregistered and removed from Applications.
 
 The final changes to first-registration messaging and recovery retries were verified by rebuilding and running the signed test suite. The physical timer run preceded those changes. Reboot, forced daemon failure, external displays, charger changes and long-duration work still need live testing.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -4,7 +4,7 @@ Octal keeps local work running through a closed MacBook lid, even on battery wit
 
 ## 1. Prove closed-lid operation first
 
-The [Phase 1 hardware results](docs/hardware.md) cover the battery path on macOS 27.2.1. The plain override kept work running but left the display awake. Clearing the flag alone did not trigger prompt sleep. The successful test requested display sleep on closure and system sleep after verified restoration, with fresh lid and display checks before each request.
+The Phase 1 hardware results cover the battery path on macOS 27.2.1. The plain override kept work running but left the display awake. Clearing the flag alone did not trigger prompt sleep. The successful test requested display sleep on closure and system sleep after verified restoration, with fresh lid and display checks before each request.
 
 Start with a supervised, time-limited test on an Apple silicon MacBook. Use a ventilated desk, never a bag. Record a timestamp every few seconds from a separate process and compare gaps with the macOS sleep log. Test a real agent run as well. A successful command alone proves very little.
 
