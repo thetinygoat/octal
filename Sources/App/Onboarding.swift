@@ -4,22 +4,22 @@ import ServiceManagement
 struct Onboarding: View {
     static let size = NSSize(width: 540, height: 474)
     @ObservedObject var model: Model
-    let close: () -> Void
+    /// Called with true when the last step is finished, false when setup is put off.
+    let close: (Bool) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.colorScheme) private var scheme
     @State private var page: Int
-    @State private var backwards = false
 
-    init(model: Model, page: Int = 0, close: @escaping () -> Void) {
+    init(model: Model, page: Int = 0, close: @escaping (Bool) -> Void) {
         self.model = model
         self.close = close
         _page = State(initialValue: page)
     }
 
     private var dark: Bool { scheme == .dark }
-    private var paper: Color { dark ? Color(red: 0.114, green: 0.102, blue: 0.122) : Sticker.cream }
-    private var text: Color { dark ? Sticker.cream : Sticker.ink }
-    private var sub: Color { dark ? Color(red: 0.761, green: 0.722, blue: 0.776) : Sticker.muted }
+    private var paper: Color { dark ? Color(red: 0.118, green: 0.114, blue: 0.129) : .white }
+    private var text: Color { dark ? Color(red: 0.957, green: 0.949, blue: 0.965) : Brand.ink }
+    private var sub: Color { dark ? Color(red: 0.71, green: 0.686, blue: 0.729) : Brand.muted }
 
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Octal" }
     private var title: String {
@@ -58,7 +58,6 @@ struct Onboarding: View {
     }
 
     private func advance(_ target: Int) {
-        backwards = target < page
         withAnimation(reduce ? nil : .easeInOut(duration: 0.34)) { page = target }
     }
 
@@ -73,7 +72,7 @@ struct Onboarding: View {
             case .ready: advance(2)
             case .unavailable: model.perform(.refresh)
             }
-        default: close()
+        default: close(true)
         }
     }
 
@@ -86,24 +85,23 @@ struct Onboarding: View {
                 HStack(spacing: 6) {
                     ForEach(0..<3) { step in
                         Capsule()
-                            .fill(step == page ? Sticker.pink : text.opacity(dark ? 0.28 : 0.2))
+                            .fill(step == page ? Brand.pink : text.opacity(dark ? 0.26 : 0.16))
                             .frame(width: step == page ? 18 : 6, height: 6)
                     }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Step \(page + 1) of 3")
                 VStack(spacing: 8) {
-                    Text(title).font(.system(size: 26, weight: .heavy, design: .rounded)).tracking(-0.4)
-                    Text(detail).font(.system(size: 14, weight: .medium, design: .rounded)).foregroundStyle(sub)
+                    Text(title).font(.system(size: 24, weight: .bold)).tracking(-0.3)
+                    Text(detail).font(.system(size: 14)).foregroundStyle(sub)
                         .multilineTextAlignment(.center).lineSpacing(3)
                         .frame(width: 400).fixedSize(horizontal: false, vertical: true)
                 }
                 .id(page)
-                .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: backwards ? -28 : 28)),
-                                        removal: .opacity.combined(with: .offset(x: backwards ? 28 : -28))))
+                .transition(.opacity)
                 .padding(.top, 14)
                 if page == 1, let problem = model.problem {
-                    Text(problem).font(.system(size: 12, weight: .semibold, design: .rounded))
+                    Text(problem).font(.system(size: 12, weight: .medium))
                         .foregroundStyle(dark ? Color.orange : Color(red: 0.66, green: 0.24, blue: 0.04))
                         .lineLimit(2).padding(.top, 6)
                 }
@@ -111,32 +109,28 @@ struct Onboarding: View {
                 HStack(spacing: 14) {
                     if page > 0 {
                         Button { advance(page - 1) } label: {
-                            Image(systemName: "chevron.left").font(.system(size: 14, weight: .heavy))
-                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                            Image(systemName: "chevron.left").font(.system(size: 13, weight: .semibold))
+                                .frame(width: 40, height: 40).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain).accessibilityLabel("Back")
                     }
                     Spacer()
                     if page != 2 && !model.ready {
-                        Button("Not Now", action: close).buttonStyle(.plain)
-                            .font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(sub)
+                        Button("Not Now") { close(false) }.buttonStyle(.plain)
+                            .font(.system(size: 14, weight: .medium)).foregroundStyle(sub)
                     }
                     Button(action: primary) {
-                        Text(actionTitle).font(.system(size: 14, weight: .heavy, design: .rounded))
-                            .foregroundStyle(Sticker.ink)
-                            .padding(.horizontal, 22).frame(minWidth: 110, minHeight: 44)
-                            .background {
-                                Capsule().fill(Sticker.ink).offset(y: 3)
-                                Capsule().fill(Sticker.yellow)
-                                Capsule().strokeBorder(Sticker.ink, lineWidth: 2)
-                            }
+                        Text(actionTitle).font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(paper)
+                            .padding(.horizontal, 20).frame(minWidth: 110, minHeight: 40)
+                            .background(text, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .buttonStyle(.plain).keyboardShortcut(.defaultAction)
                     .disabled(model.busy).opacity(model.busy ? 0.6 : 1)
                 }
             }
             .foregroundStyle(text)
-            .padding(.horizontal, 28).padding(.top, 22).padding(.bottom, 25)
+            .padding(.horizontal, 28).padding(.top, 24).padding(.bottom, 22)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(paper)
         }

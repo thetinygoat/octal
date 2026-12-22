@@ -108,11 +108,15 @@ def notarization_result(text):
         return "unknown", None
 
 
-def can_resume(state, version, tag_commit):
+def can_resume(state, version, tag_commit, in_git=True):
     """A build in dist/ is picked up again only if it is this version, built
     from the commit the tag still points at. Outside a git checkout there is
     no tag, and the version alone decides."""
-    return bool(state) and state.get("version") == version and state.get("commit") == tag_commit
+    if not state or state.get("version") != version:
+        return False
+    if in_git:
+        return tag_commit is not None and state.get("commit") == tag_commit
+    return state.get("commit") is None
 
 
 def developer_id(find_identity_output, team):
@@ -327,7 +331,7 @@ class Release:
     def make(self, wait=True):
         git = self.in_git()
         state = self.state()
-        if can_resume(state, self.version, self.tag_commit() if git else None) and self.dmg.exists():
+        if can_resume(state, self.version, self.tag_commit() if git else None, git) and self.dmg.exists():
             if git and self.release_exists():
                 raise ReleaseError(f"release {self.tag} already exists on GitHub")
             step(f"Resuming the {self.version} build in dist/")

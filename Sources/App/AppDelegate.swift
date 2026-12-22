@@ -137,8 +137,10 @@ import SwiftUI
     @objc private func showSetup() {
         if welcome == nil {
             model.onboardingVisible = true
-            welcome = window("Welcome to Octal", Onboarding(model: model) { [weak self] in
-                self?.welcome?.close()
+            welcome = window("Welcome to Octal", Onboarding(model: model) { [weak self] finished in
+                guard let self, let window = self.welcome else { return }
+                if finished, let button = self.item.button { Landing.play(from: window, to: button) }
+                window.close()
             }, immersive: true)
         }
         present(welcome)
