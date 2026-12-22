@@ -92,6 +92,8 @@ actor HelperLink {
     let prefs = Preferences()
     private let link = HelperLink()
     @Published private(set) var availability: Availability = .install
+    /// False until the helper's state has been checked once after launch.
+    private(set) var loaded = false
     @Published private(set) var snapshot: Snapshot?
     @Published private(set) var ownsSession = false
     @Published private(set) var busy = false
@@ -177,6 +179,7 @@ actor HelperLink {
             guard !quitting else { return }
             if !silent { busy = false }
             let previouslyActive = active
+            loaded = true
             availability = reply.availability
             snapshot = reply.snapshot
             ownsSession = reply.ownsSession

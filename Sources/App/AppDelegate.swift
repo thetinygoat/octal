@@ -7,6 +7,7 @@ import SwiftUI
     private var welcome: NSWindow?
     private var settings: NSWindow?
     private var custom: NSWindow?
+    private var landing = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let shortcuts = NSMenu()
@@ -20,15 +21,56 @@ import SwiftUI
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         // Keep the user's menu bar placement independent of AppKit's numbered slots.
         item.autosaveName = "Octal"
+        // Octal joins the menu bar only once it is set up.
+        item.isVisible = false
         let menu = NSMenu(title: "Octal")
         menu.autoenablesItems = false
         menu.delegate = self
         item.menu = menu
-        model.onChange = { [weak self] in self?.updateIcon() }
+        model.onChange = { [weak self] in self?.refresh() }
         model.onSetup = { [weak self] in self?.showSetup() }
         updateIcon()
         model.launch()
-        if !model.prefs.introduced { showSetup() }
+    }
+
+    /// Keeps the menu bar item in step with setup. Without the helper there is nothing the
+    /// menu could do, so Octal stays out of the menu bar and offers setup instead.
+    private func refresh() {
+        updateIcon()
+        guard model.loaded, !landing else { return }
+        if model.availability == .ready {
+            // While onboarding is open, the item arrives as it finishes.
+            if welcome == nil { item.isVisible = true }
+        } else if model.availability != .unavailable || !item.isVisible {
+            // A helper that stops answering may come back, so an item already showing stays.
+            item.isVisible = false
+            if welcome == nil && settings == nil { showSetup() }
+        }
+    }
+
+    /// Ends onboarding by putting Octal in the menu bar: the app icon flies up to the new item.
+    private func land(from window: NSWindow) {
+        guard !landing else { return }
+        guard let button = item.button else { return window.close() }
+        landing = true
+        let fresh = !item.isVisible
+        item.isVisible = true
+        updateIcon()
+        if fresh { button.alphaValue = 0 }
+        Task { @MainActor in
+            // A new item gets its place in the menu bar a moment after it becomes visible.
+            if fresh { try? await Task.sleep(for: .milliseconds(150)) }
+            let flight = Landing.play(from: window, to: button)
+            window.close()
+            if fresh {
+                try? await Task.sleep(for: .seconds((flight ?? 0) * 0.9))
+                await NSAnimationContext.runAnimationGroup { context in
+                    context.duration = 0.25
+                    button.animator().alphaValue = 1
+                }
+            }
+            landing = false
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -78,9 +120,7 @@ import SwiftUI
             row("Stop", #selector(stop), icon: "stop.circle").isEnabled = !model.busy
         } else if model.recovering {
             _ = row("Recovery Instructions…", #selector(showSettings))
-        } else if !model.ready {
-            _ = row("Set Up Octal…", #selector(showSetup), icon: "arrow.right.circle")
-        } else if !model.active {
+        } else if model.ready && !model.active {
             row("Stay Awake", #selector(start(_:)), icon: "power").isEnabled = !model.busy
             let timed = row("Stay Awake For", icon: "timer")
             timed.isEnabled = !model.busy
@@ -94,7 +134,7 @@ import SwiftUI
             durations.addItem(withTitle: "Custom…", action: #selector(showCustom), keyEquivalent: "").target = self
             timed.submenu = durations
         }
-        menu.addItem(.separator())
+        if menu.items.last?.isSeparatorItem == false { menu.addItem(.separator()) }
         let protect = row("Stop at Low Battery or When Hot", #selector(toggleProtections))
         protect.state = model.protections ? .on : .off
         protect.isEnabled = !model.busy && (!model.active || model.ownsSession)
@@ -139,8 +179,7 @@ import SwiftUI
             model.onboardingVisible = true
             welcome = window("Welcome to Octal", Onboarding(model: model) { [weak self] finished in
                 guard let self, let window = self.welcome else { return }
-                if finished, let button = self.item.button { Landing.play(from: window, to: button) }
-                window.close()
+                if finished && self.model.availability == .ready { self.land(from: window) } else { window.close() }
             }, immersive: true)
         }
         present(welcome)
@@ -163,12 +202,16 @@ import SwiftUI
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
         if window === welcome {
-            model.prefs.introduced = true
             model.onboardingVisible = false
             welcome = nil
+            if model.availability == .ready { item.isVisible = true }
         }
         if window === settings { settings = nil }
         if window === custom { custom = nil }
+        // Not set up and nothing left on screen: there is no way back in, so quit.
+        if !item.isVisible && !landing && welcome == nil && settings == nil && custom == nil {
+            NSApp.terminate(nil)
+        }
     }
 
     static func main() {

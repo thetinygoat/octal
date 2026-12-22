@@ -5,10 +5,11 @@ import AppKit
 @MainActor enum Landing {
     private static var overlay: NSWindow?
 
-    static func play(from source: NSWindow, to button: NSStatusBarButton) {
+    /// Returns how long the icon takes to arrive, or nil when nothing was played.
+    @discardableResult static func play(from source: NSWindow, to button: NSStatusBarButton) -> TimeInterval? {
         // An item with no place on a screen is hidden by macOS, so there is nowhere to land.
         guard overlay == nil, let target = button.window, let screen = target.screen,
-              screen.frame.intersects(target.frame) else { return }
+              screen.frame.intersects(target.frame) else { return nil }
         let origin = screen.frame.origin
         let end = CGPoint(x: target.frame.midX - origin.x, y: target.frame.midY - origin.y)
         // The middle of the onboarding artwork, which fills the top 250 points of its window.
@@ -29,7 +30,7 @@ import AppKit
         let view = NSView(frame: NSRect(origin: .zero, size: screen.frame.size))
         view.wantsLayer = true
         window.contentView = view
-        guard let root = view.layer else { return }
+        guard let root = view.layer else { return nil }
 
         let flight = flies ? 0.6 : 0
         if flies {
@@ -86,5 +87,6 @@ import AppKit
             window.orderOut(nil)
             overlay = nil
         }
+        return flight
     }
 }

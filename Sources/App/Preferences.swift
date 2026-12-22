@@ -19,10 +19,6 @@ struct Preferences {
         get { min(1440, max(1, store.integer(forKey: "customMinutes"))) }
         nonmutating set { store.set(min(1440, max(1, newValue)), forKey: "customMinutes") }
     }
-    var introduced: Bool {
-        get { store.bool(forKey: "introduced") }
-        nonmutating set { store.set(newValue, forKey: "introduced") }
-    }
 
     static func remaining(_ seconds: Int) -> String {
         let minutes = (max(0, seconds) + 59) / 60

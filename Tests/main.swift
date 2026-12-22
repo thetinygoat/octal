@@ -5,16 +5,15 @@ func checkPreferences() {
     let store = UserDefaults(suiteName: suite)!
     defer { store.removePersistentDomain(forName: suite) }
     let prefs = Preferences(store)
-    precondition(prefs.protections && prefs.reserve == 20 && !prefs.introduced)
+    precondition(prefs.protections && prefs.reserve == 20)
     precondition(prefs.customMinutes == 90)
     print("PASS first launch and protection defaults")
-    prefs.introduced = true
     prefs.protections = false
     prefs.reserve = 35
     prefs.customMinutes = 75
     let next = Preferences(store)
-    precondition(next.introduced && !next.protections && next.reserve == 35 && next.customMinutes == 75)
-    print("PASS saved onboarding and wake preferences")
+    precondition(!next.protections && next.reserve == 35 && next.customMinutes == 75)
+    print("PASS saved wake preferences")
     next.customMinutes = 0
     precondition(next.customMinutes == 1)
     next.customMinutes = 24 * 60 + 1
