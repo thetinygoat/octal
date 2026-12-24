@@ -72,9 +72,14 @@ actor HelperLink {
             default:
                 state = try link.call { $0.status(reply: $1) }
             }
+            // A renewal answered with "off" means the helper ended the session itself: the timer ran
+            // out, or the battery or heat cutoff fired. Its reason says which. That is not a fault.
+            var ended = false
+            if case .renew = action, ownsSession, state.state == .off { ended = true }
             if state.state != .active { ownsSession = false }
             reloaded = false
-            let problem = state.state == .active && !ownsSession ? "Another Octal window is keeping this Mac awake." : state.error
+            let problem = state.state == .active && !ownsSession ? "Another Octal window is keeping this Mac awake."
+                : ended ? nil : state.error
             return Reply(availability: .ready, snapshot: state, problem: problem, ownsSession: ownsSession)
         } catch {
             let wasActive = ownsSession

@@ -86,7 +86,9 @@ import SwiftUI
 
     private func updateIcon() {
         let description = "Octal · " + model.title
-        if model.recovering || model.problem != nil {
+        // The warning is for sleep that may be stuck or a helper that has gone, not for a refused
+        // start or a session that ended. Those keep the coil and are explained in the menu.
+        if model.recovering || model.problem != nil && model.availability != .ready {
             item.button?.image = NSImage(systemSymbolName: "exclamationmark.octagon", accessibilityDescription: description)
         } else {
             // Copy so the description never lands on AppKit's shared named image.
