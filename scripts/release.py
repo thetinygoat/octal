@@ -133,11 +133,15 @@ def cask(version, sha256):
     """The whole cask, rewritten on every release, so it is changed here and
     never by hand in the tap.
 
-    Removing the app leaves its root helper loaded until the next restart, so
-    uninstall asks the app to unregister it first. Stopping it by its launchd
-    label instead leaves macOS believing the helper is still enabled, and a
-    reinstalled Octal then cannot reach it. The helper restores normal sleep
-    as it exits."""
+    Uninstall only quits the app. Homebrew runs the uninstall steps on every
+    upgrade too, so removing the helper there would mean setting Octal up
+    again after each one, and a step that needs the app fails outright once
+    someone has deleted it by hand. The helper stays registered and idle; the
+    app repairs a stale registration when it next runs.
+
+    Zap asks the app to unregister the helper. It goes through the shell so a
+    missing app is skipped instead of being an error. Stopping the helper by
+    its launchd label instead would leave macOS listing it as enabled."""
     return f'''cask "{CASK}" do
   version "{version}"
   sha256 "{sha256}"
@@ -156,14 +160,15 @@ def cask(version, sha256):
 
   app "Octal.app"
 
-  uninstall quit:   "{IDENTIFIER}",
-            script: {{
-              executable:   "#{{appdir}}/Octal.app/Contents/MacOS/Octal",
-              args:         ["--unregister-helper"],
-              must_succeed: false,
-            }}
+  uninstall quit: "{IDENTIFIER}"
 
-  zap trash: "~/Library/Preferences/{IDENTIFIER}.plist"
+  zap script: {{
+        executable:   "/bin/sh",
+        args:         ["-c", "[ -x '#{{appdir}}/Octal.app/Contents/MacOS/Octal' ] && " \\
+                             "'#{{appdir}}/Octal.app/Contents/MacOS/Octal' --unregister-helper; true"],
+        must_succeed: false,
+      }},
+      trash:  "~/Library/Preferences/{IDENTIFIER}.plist"
 end
 '''
 
