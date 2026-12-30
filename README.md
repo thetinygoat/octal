@@ -7,10 +7,12 @@
 <p align="center">Keep local agents working with the MacBook lid closed.</p>
 
 <p align="center">
+  <a href="https://thetinygoat.dev/octal/">Website</a>
+  ·
   <a href="https://github.com/thetinygoat/octal/releases/latest">Download</a>
 </p>
 
-Octal is a macOS menu bar app that keeps your Mac awake after you close it, even on battery and without an external monitor. Start an agent, choose **Stay Awake**, close the lid and walk away. The display turns off and the work carries on.
+Octal is a free, open-source menu bar app for macOS 14 and later that keeps your Mac awake with the lid closed, so AI coding agents and long builds keep running, even on battery and without an external monitor. Start an agent, choose **Stay Awake**, close the lid and walk away. The display turns off and the work carries on.
 
 Your agent stays in whatever app it already runs in. Octal doesn't read conversations, credentials or terminal sessions.
 
@@ -60,6 +62,37 @@ sudo /usr/bin/pmset -a disablesleep 0
 ## Uninstall
 
 Open **Settings**, click **Uninstall…**, then quit Octal and move it to the Trash. With Homebrew, `brew uninstall --cask octal` does the same.
+
+## FAQ
+
+### Does Octal work on battery without a monitor?
+
+Yes. Octal keeps your Mac awake after you close the lid, even on battery and without an external monitor. The display turns off and the work continues.
+
+### How long can Octal keep my Mac awake?
+
+**Stay Awake** keeps your Mac awake until you stop it. **Stay Awake For** runs for 30 minutes, 1, 2 or 4 hours, or a custom time up to 24 hours. If **Stop at Low Battery or When Hot** is checked, Octal can end the session earlier when the battery is low or the Mac is too hot.
+
+### What happens if the battery is low or the Mac gets hot?
+
+**Stop at Low Battery or When Hot** is checked by default. While it is checked, Octal lets your Mac sleep when the battery is low or the Mac gets too hot. Low means 20% unless you change it in **Settings**. Uncheck it and Octal keeps going until you stop it or the timer ends.
+
+A closed Mac sheds heat poorly, so keep it on a hard surface and stop Octal before putting it in a bag.
+
+### Does Octal read my agent's conversations?
+
+No. Your agent stays in whatever app it already runs in. Octal doesn't read conversations, credentials or terminal sessions.
+
+### How do I stop or uninstall Octal?
+
+To stop a session, open the lid and choose **Stop**, or quit Octal. If the lid is still closed when Octal stops, your Mac goes to sleep.
+
+To uninstall, open **Settings**, click **Uninstall…**, then quit Octal and move it to the Trash. With Homebrew, `brew uninstall --cask octal` does the same.
+
+## Related tools
+
+- [Gossip](https://thetinygoat.dev/gossip/): a message board that lets Claude Code, Codex and OpenCode talk to each other across sessions and machines.
+- [Flow](https://getflowterm.app/): a native Mac terminal built on Ghostty, with a workspace per project and notifications when a coding agent needs you.
 
 ## License
 
